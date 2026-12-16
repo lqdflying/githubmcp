@@ -7,7 +7,7 @@ alwaysApply: true
 
 ## Branch policy
 
-This repository does not use working branches or pull requests. Commit on `main` and push `main` directly. This overrides any general rule that keeps `main` read-only.
+Push `main` directly without a pull request. If the current round uses a local working branch, commit there and fast-forward `main` to that commit before pushing. Keep the working branch local until GA.
 
 ## Trigger a new Docker image build
 
@@ -15,14 +15,14 @@ When asked to "trigger a new image build" or "trigger a build", run all steps in
 
 1. Check `pyproject.toml` for the current version
 2. Bump the version (patch/minor/major as appropriate) in `pyproject.toml` and in the `docker-compose.yml` image tag
-3. Commit the version bump on `main`
+3. Commit the version bump and follow the branch policy above
 4. Push `main`
 5. Tag with `v<version>` and push the tag: `git tag vX.Y.Z && git push origin vX.Y.Z`
 6. This triggers `.github/workflows/docker-publish.yml`
 
 ## GA / Release
 
-When the user says "GA" or asks to create a release:
+When the user requests GA or a GitHub Release, identify the current round's local working branch, if any.
 
 1. Create a GitHub Release for the latest tag using `gh release create`
 2. Generate the description by reviewing commits since the previous tag:
@@ -33,7 +33,9 @@ When the user says "GA" or asks to create a release:
    )"
    ```
 3. Follow the same format as previous releases: `## What's New` / `## Bug Fixes` sections
+4. After the release succeeds, check that the worktree is clean and `main` contains all commits from this round's working branch. If either check fails, stop and report the blocker.
+5. Run `git switch main`. Once on `main`, delete this round's local working branch with `git branch -d -- "$branch"` if one was identified. The GA request authorizes only this local cleanup. Never force-delete or delete a remote branch.
 
 ## Non-code changes
 
-For changes that touch only `.cursor/rules/`, `README.md`, `.env.example`, or similar docs — commit on `main` and push, but do NOT bump the version or tag (no Docker build needed).
+For changes that touch only `.cursor/rules/`, `README.md`, `.env.example`, or similar docs, follow the branch policy above and push `main` without bumping the version or tagging a build.
