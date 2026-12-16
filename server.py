@@ -25,7 +25,7 @@ from starlette.responses import JSONResponse
 
 from src.auth import setup_auth, parse_bool
 from src.github_client import GitHubClient, GitHubAPIError
-from src.tools import file_ops, code_search, git_ops, repo_info, write_ops, pr_ops, todo_ops
+from src.tools import file_ops, code_search, git_ops, repo_info, write_ops, pr_ops
 
 load_dotenv()
 
@@ -267,7 +267,7 @@ async def lifespan(server: FastMCP):
 
     if _READ_ONLY:
         print(
-            "Running in READ-ONLY mode (MCP_READ_ONLY=true): write/CI/todo tools are disabled. "
+            "Running in READ-ONLY mode (MCP_READ_ONLY=true): write and CI tools are disabled. "
             "Read-only PR tools (list, get) remain available.",
             file=sys.stderr,
         )
@@ -344,7 +344,6 @@ mcp = FastMCP(
 )
 
 # When MCP_READ_ONLY=true, hide all tools tagged "write" via Visibility transform.
-# This covers: file writes, CI triggers, PR mutations, and todo writes.
 # Read-only PR tools (list_pull_requests, get_pull_request) keep the "read" tag
 # and are NOT hidden, so they remain available even in read-only mode.
 if _READ_ONLY:
@@ -965,59 +964,6 @@ async def create_issue(
         labels: Optional list of label names to apply (e.g. ["bug", "help wanted"]).
     """
     return await _safe(pr_ops.create_issue(await _get_client(), owner, repo, title, body, labels))
-
-
-# ═══════════════════════════════════════════════════════════════════════
-# TODO TOOLS
-# ═══════════════════════════════════════════════════════════════════════
-
-
-@mcp.tool(tags={"write", "todo"}, annotations={"readOnlyHint": False, "destructiveHint": True})
-async def todo_write(todos: list[dict]) -> str:
-    """Update the in-session task list for tracking multi-step work.
-
-    Call this at the start of any complex task (3+ steps) and after each step
-    completes to keep the list current. Only one task should be "in_progress"
-    at a time.
-
-    Args:
-        todos: List of task objects. Each must have:
-               - "content": task description (str)
-               - "status": "pending" | "in_progress" | "completed"
-
-    Example:
-        [{"content": "Create branch", "status": "completed"},
-         {"content": "Push files",    "status": "in_progress"},
-         {"content": "Open PR",       "status": "pending"}]
-    """
-    return todo_ops.todo_write(todos)
-
-
-@mcp.tool(tags={"write", "todo"}, annotations={"readOnlyHint": False, "destructiveHint": False})
-async def todo_update(index: int, status: str) -> str:
-    """Update the status of a single todo item by its 0-based index.
-
-    Use this to check off individual tasks as you complete them, without
-    rewriting the full list. Typical pattern per step:
-      1. todo_update(i, "in_progress")  ← start the task
-      2. ... do the work ...
-      3. todo_update(i, "completed")    ← check it off
-
-    Args:
-        index: 0-based position of the task in the list.
-        status: New status — "pending", "in_progress", or "completed".
-    """
-    return todo_ops.todo_update(index, status)
-
-
-@mcp.tool(tags={"read", "todo"}, annotations={"readOnlyHint": True})
-async def todo_read() -> str:
-    """Read the current in-session task list.
-
-    Returns a formatted summary showing status of all tasks.
-    Returns a message if the list is empty.
-    """
-    return todo_ops.todo_read()
 
 
 # ── Entry point ──────────────────────────────────────────────────────

@@ -41,12 +41,6 @@ Write and automation tools:
 - Create issues and PR comments
 - List, inspect, and trigger GitHub Actions workflows
 
-Task tools:
-
-- `todo_write`
-- `todo_update`
-- `todo_read`
-
 ## Quick Start
 
 ```bash
